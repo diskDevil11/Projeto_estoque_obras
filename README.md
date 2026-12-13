@@ -3,12 +3,12 @@
 Sistema web para controle de estoque de materiais de obra, com três perfis de acesso (RBAC): **Almoxarifado**, **Engenharia** e **Administrativo**.
 
 O repositório tem duas partes:
-1. **Protótipo HTML** (`docs/prototipo.html`): abre direto no navegador, sem instalar nada.
+1. **Protótipo HTML** (`docs/index.html`): abre direto no navegador, sem instalar nada.
 2. **Sistema completo** (`backend/` + `frontend/`): API NestJS, banco PostgreSQL e interface React.
 
 ## Protótipo HTML (demonstração rápida)
 
-Basta abrir o arquivo `docs/prototipo.html` no navegador (clique duas vezes). Não precisa de Node, Docker nem internet.
+Basta abrir o arquivo `docs/index.html` no navegador (clique duas vezes). Não precisa de Node, Docker nem internet.
 
 Se o GitHub Pages estiver ativado, também fica disponível online em:
 `https://diskdevil11.github.io/Projeto_estoque_obras/`
