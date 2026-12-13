@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECOT11A – Gestão de Estoque (Protótipo)</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#dde1e8;--red:#d93025;--yel:#e8a500;--grn:#1e9e5a;--pri:#2457d6}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--tx:#e8ebf1;--mut:#9aa3b5;--bd:#2d3441}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{font-size:18px;margin:0}main{max-width:1100px;margin:0 auto;padding:20px}
+select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}
+button{cursor:pointer;background:var(--pri);color:#fff;border:0}button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.card b{font-size:28px;display:block}.red{border-left:6px solid var(--red)}.yel{border-left:6px solid var(--yel)}.grn{border-left:6px solid var(--grn)}
+.tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--bd);font-size:14px}th{cursor:pointer;color:var(--mut)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.bg-red{background:var(--red)}.bg-yel{background:var(--yel)}.bg-grn{background:var(--grn)}
+h2{font-size:16px;margin:22px 0 8px}li{font-size:14px;margin:4px 0;color:var(--mut)}
+dialog{border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);min-width:300px}
+dialog label{display:block;margin:10px 0 4px;font-size:13px}dialog input,dialog select{width:100%}
+.err{color:var(--red);font-size:13px;min-height:18px}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏗️ ECOT11A – Gestão de Estoque da Construtora</h1>
+  <div>Perfil: <select id="perfil">
+    <option value="almox">Almoxarifado</option>
+    <option value="eng">Engenharia</option>
+    <option value="adm">Administrativo</option></select></div>
+</header>
+<main>
+  <div class="cards">
+    <div class="card red"><b id="nRed">0</b>Críticos (reposição urgente)</div>
+    <div class="card yel"><b id="nYel">0</b>Reposição sugerida</div>
+    <div class="card grn"><b id="nGrn">0</b>Normal / excesso</div>
+  </div>
+  <div class="tools">
+    <select id="fCat"><option value="">Todas as categorias</option></select>
+    <input id="fBusca" placeholder="Buscar por código ou nome">
+    <button class="sec" id="btnContagem">Contagem de estoque</button>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr>
+      <th data-k="cod">Código</th><th data-k="nome">Material</th><th data-k="qtd">Qtd</th>
+      <th data-k="min">Mín</th><th data-k="max">Máx</th><th data-k="prev">Previsão</th>
+      <th data-k="sol">Solicitação</th><th>Ação</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <h2>Linha do tempo – últimos 30 dias</h2>
+  <ul id="hist"></ul>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="frm" onsubmit="return false">
+  <h3 id="dTitulo"></h3><div id="dCampos"></div><div class="err" id="dErr"></div>
+  <div class="row"><button type="button" class="sec" id="dCancel">Cancelar</button><button type="submit">Confirmar</button></div>
+</form></dialog>
+
+<script>
+// ---- Dados simulados (no sistema real: PostgreSQL via API NestJS) ----
+const DIAS = 86400000;
+let materiais = [
+ {cod:"MAT-0001",nome:"Cimento CP-II 50kg",cat:"Aglomerantes",qtd:12,min:40,max:200,prev:"",sol:"Não"},
+ {cod:"MAT-0002",nome:"Areia média (m³)",cat:"Agregados",qtd:55,min:30,max:120,prev:"",sol:"Não"},
+ {cod:"MAT-0003",nome:"Vergalhão CA-50 10mm",cat:"Aço",qtd:48,min:40,max:150,prev:"2026-12-18",sol:"Sim"},
+ {cod:"MAT-0004",nome:"Tijolo cerâmico 8 furos",cat:"Alvenaria",qtd:900,min:500,max:2000,prev:"",sol:"Não"},
+ {cod:"MAT-0005",nome:"Tinta acrílica 18L",cat:"Acabamento",qtd:90,min:10,max:60,prev:"",sol:"Não"},
+ {cod:"MAT-0006",nome:"Brita 1 (m³)",cat:"Agregados",qtd:34,min:30,max:100,prev:"",sol:"Não"}];
+let historico = [
+ {t:Date.now()-2*DIAS,quem:"Almoxarifado",txt:"Saída de 20 un. de MAT-0001"},
+ {t:Date.now()-5*DIAS,quem:"Engenharia",txt:"Mínimo de MAT-0003 alterado para 40"}];
+let sort = {k:"cod",d:1};
+const $ = id => document.getElementById(id);
+const perfilNome = {almox:"Almoxarifado",eng:"Engenharia",adm:"Administrativo"};
+
+// ---- Regra de criticidade (RF05) ----
+function cor(m){ return m.qtd<=m.min ? "red" : m.qtd<=m.min*1.25 ? "yel" : "grn"; }
+const rotulo = {red:"Crítico",yel:"Reposição sugerida",grn:"Normal"};
+
+function render(){
+  const cat=$("fCat").value, q=$("fBusca").value.toLowerCase();
+  const lista = materiais.filter(m=>(!cat||m.cat===cat)&&(!q||(m.cod+m.nome).toLowerCase().includes(q)))
+    .sort((a,b)=>(a[sort.k]>b[sort.k]?1:-1)*sort.d);
+  $("tb").innerHTML = lista.map(m=>{const c=cor(m);
+    return `<tr><td>${m.cod}</td><td>${m.nome}</td><td>${m.qtd}${m.qtd>m.max?" ⚠ excesso":""}</td><td>${m.min}</td><td>${m.max}</td>
+    <td>${m.prev||"—"}</td><td>${m.sol}</td>
+    <td><span class="dot bg-${c}" title="${rotulo[c]}"></span><button data-cod="${m.cod}">movimentar</button></td></tr>`}).join("");
+  const cnt = c => materiais.filter(m=>cor(m)===c).length;
+  $("nRed").textContent=cnt("red");$("nYel").textContent=cnt("yel");$("nGrn").textContent=cnt("grn");
+  // RF01: só últimos 30 dias
+  $("hist").innerHTML = historico.filter(h=>h.t>Date.now()-30*DIAS).sort((a,b)=>b.t-a.t)
+    .map(h=>`<li>${new Date(h.t).toLocaleString("pt-BR")} – <b>${h.quem}</b>: ${h.txt}</li>`).join("");
+}
+function log(txt){ historico.push({t:Date.now(),quem:perfilNome[$("perfil").value],txt}); }
+
+// ---- RF02: pop-up diferente por perfil ----
+let acao=null;
+function abrir(cod){
+  const m=materiais.find(x=>x.cod===cod), p=$("perfil").value;
+  $("dErr").textContent=""; $("dTitulo").textContent=`${m.cod} – ${m.nome}`;
+  if(p==="almox"){
+    $("dCampos").innerHTML=`<label>Tipo</label><select id="tp"><option value="e">Entrada</option><option value="s">Saída</option></select>
+      <label>Quantidade</label><input id="v1" type="number">`;
+    acao=()=>{const v=+$("v1").value; if(!(v>0)) return "Quantidade inválida (negativa ou zero).";
+      const s=$("tp").value==="s"; if(s&&v>m.qtd) return "Saída maior que o estoque disponível.";
+      m.qtd+=s?-v:v; log(`${s?"Saída":"Entrada"} de ${v} un. de ${m.cod}`);};
+  } else if(p==="eng"){
+    $("dCampos").innerHTML=`<label>Estoque mínimo</label><input id="v1" type="number" value="${m.min}">
+      <label>Estoque máximo</label><input id="v2" type="number" value="${m.max}">`;
+    acao=()=>{const a=+$("v1").value,b=+$("v2").value; if(!(a>=0)||!(b>a)) return "Informe mínimo ≥ 0 e máximo > mínimo.";
+      m.min=a;m.max=b; log(`Mín/Máx de ${m.cod} alterados para ${a}/${b}`);};
+  } else {
+    $("dCampos").innerHTML=`<label>Já foi solicitado?</label><select id="v1"><option>Não</option><option ${m.sol==="Sim"?"selected":""}>Sim</option></select>
+      <label>Previsão de entrega</label><input id="v2" type="date" value="${m.prev}">`;
+    acao=()=>{m.sol=$("v1").value;m.prev=$("v2").value; log(`Solicitação de ${m.cod}: ${m.sol}, previsão ${m.prev||"—"}`);};
+  }
+  $("dlg").showModal();
+}
+$("frm").onsubmit=e=>{e.preventDefault(); const erro=acao(); if(erro){$("dErr").textContent=erro;return;} $("dlg").close(); render();};
+$("dCancel").onclick=()=>$("dlg").close();
+$("tb").onclick=e=>{if(e.target.dataset.cod) abrir(e.target.dataset.cod);};
+document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{sort={k:th.dataset.k,d:sort.k===th.dataset.k?-sort.d:1};render();});
+$("fCat").onchange=$("fBusca").oninput=render;
+$("btnContagem").onclick=()=>alert("Contagem de estoque (protótipo): "+materiais.reduce((s,m)=>s+m.qtd,0)+" unidades no total.");
+[...new Set(materiais.map(m=>m.cat))].forEach(c=>$("fCat").add(new Option(c,c)));
+render();
+</script>
+</body>
+</html>
