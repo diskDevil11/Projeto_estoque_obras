@@ -3,131 +3,227 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ECOT11A – Gestão de Estoque (Protótipo)</title>
+<title>ECOT11A – Estoque da Obra (Protótipo)</title>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#dde1e8;--red:#d93025;--yel:#e8a500;--grn:#1e9e5a;--pri:#2457d6}
 @media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--tx:#e8ebf1;--mut:#9aa3b5;--bd:#2d3441}}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--bd)}
-h1{font-size:18px;margin:0}main{max-width:1100px;margin:0 auto;padding:20px}
+main{max-width:1100px;margin:0 auto;padding:20px}
 select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}
-button{cursor:pointer;background:var(--pri);color:#fff;border:0}button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
-.card b{font-size:28px;display:block}.red{border-left:6px solid var(--red)}.yel{border-left:6px solid var(--yel)}.grn{border-left:6px solid var(--grn)}
-.tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
-th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--bd);font-size:14px}th{cursor:pointer;color:var(--mut)}
+button{cursor:pointer;background:var(--pri);color:#fff;border:0}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.ok{background:var(--grn)}button.del{background:transparent;color:var(--red);border:1px solid var(--red)}
+.auth{max-width:340px;margin:70px auto;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:22px}
+.auth input,.auth select,.auth button{width:100%;margin-top:10px}.auth a{display:block;margin-top:12px;color:var(--pri);cursor:pointer;font-size:14px}
+.hint{font-size:12px;color:var(--mut);margin-top:12px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:18px}
+nav .tabs{display:flex;gap:8px}.on{background:var(--pri)!important;color:#fff!important}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}.card b{font-size:28px;display:block}
+.red{border-left:6px solid var(--red)}.yel{border-left:6px solid var(--yel)}.grn{border-left:6px solid var(--grn)}
+.tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--bd);font-size:14px;white-space:nowrap}th{color:var(--mut)}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
 .bg-red{background:var(--red)}.bg-yel{background:var(--yel)}.bg-grn{background:var(--grn)}
 h2{font-size:16px;margin:22px 0 8px}li{font-size:14px;margin:4px 0;color:var(--mut)}
-dialog{border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);min-width:300px}
+dialog{border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);min-width:310px}
 dialog label{display:block;margin:10px 0 4px;font-size:13px}dialog input,dialog select{width:100%}
 .err{color:var(--red);font-size:13px;min-height:18px}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.msg{font-size:13px;margin-top:10px}.perfil p{margin:6px 0}
 </style>
 </head>
 <body>
-<header>
-  <h1>🏗️ ECOT11A – Gestão de Estoque da Construtora</h1>
-  <div>Perfil: <select id="perfil">
-    <option value="almox">Almoxarifado</option>
-    <option value="eng">Engenharia</option>
-    <option value="adm">Administrativo</option></select></div>
-</header>
-<main>
-  <div class="cards">
-    <div class="card red"><b id="nRed">0</b>Críticos (reposição urgente)</div>
-    <div class="card yel"><b id="nYel">0</b>Reposição sugerida</div>
-    <div class="card grn"><b id="nGrn">0</b>Normal / excesso</div>
-  </div>
-  <div class="tools">
-    <select id="fCat"><option value="">Todas as categorias</option></select>
-    <input id="fBusca" placeholder="Buscar por código ou nome">
-    <button class="sec" id="btnContagem">Contagem de estoque</button>
-  </div>
-  <div class="wrap"><table>
-    <thead><tr>
-      <th data-k="cod">Código</th><th data-k="nome">Material</th><th data-k="qtd">Qtd</th>
-      <th data-k="min">Mín</th><th data-k="max">Máx</th><th data-k="prev">Previsão</th>
-      <th data-k="sol">Solicitação</th><th>Ação</th></tr></thead>
-    <tbody id="tb"></tbody>
-  </table></div>
-  <h2>Linha do tempo – últimos 30 dias</h2>
-  <ul id="hist"></ul>
-</main>
+<main id="app"></main>
 
-<dialog id="dlg"><form method="dialog" id="frm" onsubmit="return false">
-  <h3 id="dTitulo"></h3><div id="dCampos"></div><div class="err" id="dErr"></div>
-  <div class="row"><button type="button" class="sec" id="dCancel">Cancelar</button><button type="submit">Confirmar</button></div>
+<dialog id="dlg"><form id="frm">
+  <h3 id="dT"></h3><div id="dF"></div><div class="err" id="dE"></div>
+  <div class="row"><button type="button" class="sec" onclick="dlg.close()">Cancelar</button><button>Confirmar</button></div>
 </form></dialog>
 
 <script>
-// ---- Dados simulados (no sistema real: PostgreSQL via API NestJS) ----
-const DIAS = 86400000;
-let materiais = [
- {cod:"MAT-0001",nome:"Cimento CP-II 50kg",cat:"Aglomerantes",qtd:12,min:40,max:200,prev:"",sol:"Não"},
- {cod:"MAT-0002",nome:"Areia média (m³)",cat:"Agregados",qtd:55,min:30,max:120,prev:"",sol:"Não"},
- {cod:"MAT-0003",nome:"Vergalhão CA-50 10mm",cat:"Aço",qtd:48,min:40,max:150,prev:"2026-12-18",sol:"Sim"},
- {cod:"MAT-0004",nome:"Tijolo cerâmico 8 furos",cat:"Alvenaria",qtd:900,min:500,max:2000,prev:"",sol:"Não"},
- {cod:"MAT-0005",nome:"Tinta acrílica 18L",cat:"Acabamento",qtd:90,min:10,max:60,prev:"",sol:"Não"},
- {cod:"MAT-0006",nome:"Brita 1 (m³)",cat:"Agregados",qtd:34,min:30,max:100,prev:"",sol:"Não"}];
-let historico = [
- {t:Date.now()-2*DIAS,quem:"Almoxarifado",txt:"Saída de 20 un. de MAT-0001"},
- {t:Date.now()-5*DIAS,quem:"Engenharia",txt:"Mínimo de MAT-0003 alterado para 40"}];
-let sort = {k:"cod",d:1};
-const $ = id => document.getElementById(id);
-const perfilNome = {almox:"Almoxarifado",eng:"Engenharia",adm:"Administrativo"};
-
-// ---- Regra de criticidade (RF05) ----
-function cor(m){ return m.qtd<=m.min ? "red" : m.qtd<=m.min*1.25 ? "yel" : "grn"; }
-const rotulo = {red:"Crítico",yel:"Reposição sugerida",grn:"Normal"};
-
-function render(){
-  const cat=$("fCat").value, q=$("fBusca").value.toLowerCase();
-  const lista = materiais.filter(m=>(!cat||m.cat===cat)&&(!q||(m.cod+m.nome).toLowerCase().includes(q)))
-    .sort((a,b)=>(a[sort.k]>b[sort.k]?1:-1)*sort.d);
-  $("tb").innerHTML = lista.map(m=>{const c=cor(m);
-    return `<tr><td>${m.cod}</td><td>${m.nome}</td><td>${m.qtd}${m.qtd>m.max?" ⚠ excesso":""}</td><td>${m.min}</td><td>${m.max}</td>
-    <td>${m.prev||"—"}</td><td>${m.sol}</td>
-    <td><span class="dot bg-${c}" title="${rotulo[c]}"></span><button data-cod="${m.cod}">movimentar</button></td></tr>`}).join("");
-  const cnt = c => materiais.filter(m=>cor(m)===c).length;
-  $("nRed").textContent=cnt("red");$("nYel").textContent=cnt("yel");$("nGrn").textContent=cnt("grn");
-  // RF01: só últimos 30 dias
-  $("hist").innerHTML = historico.filter(h=>h.t>Date.now()-30*DIAS).sort((a,b)=>b.t-a.t)
-    .map(h=>`<li>${new Date(h.t).toLocaleString("pt-BR")} – <b>${h.quem}</b>: ${h.txt}</li>`).join("");
+/* ===== Persistência local (no sistema real: PostgreSQL via API NestJS) ===== */
+const KEY = 'ecot11a-prototipo', DIAS = 86400000;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function seed() {
+  const m = (cod,nome,cat,qtd,min,max,prev='',sol=false) => ({cod,nome,cat,qtd,min,max,prev,sol,ativo:true});
+  return {
+    users: [
+      {cpf:'11111111111',nome:'Admin',funcao:'ADMINISTRATIVO',senha:'12345678',confirmado:true},
+      {cpf:'22222222222',nome:'Estoquista',funcao:'ALMOXARIFADO',senha:'12345678',confirmado:true},
+      {cpf:'33333333333',nome:'Engenheiro',funcao:'ENGENHARIA',senha:'12345678',confirmado:true}],
+    mats: [
+      m('MAT-0001','Cimento CP-II 50kg','Aglomerantes',12,40,200),
+      m('MAT-0002','Areia média (m³)','Agregados',55,30,120),
+      m('MAT-0003','Vergalhão CA-50 10mm','Aço',48,40,150,'2026-12-18',true),
+      m('MAT-0004','Tijolo cerâmico 8 furos','Alvenaria',900,500,2000),
+      m('MAT-0005','Tinta acrílica 18L','Acabamento',90,10,60)],
+    hist: []
+  };
 }
-function log(txt){ historico.push({t:Date.now(),quem:perfilNome[$("perfil").value],txt}); }
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed();
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+let user = null, tela = 'login', aba = 'estoque', msg = '', fCat = '', fQ = '';
+const FUNCOES = ['ALMOXARIFADO', 'ENGENHARIA', 'ADMINISTRATIVO'];
+const log = (cod, txt) => db.hist.push({t: Date.now(), quem: `${user.nome} (${user.funcao})`, cod, txt});
+const cor = m => m.qtd <= m.min ? 'red' : m.qtd <= m.min * 1.25 ? 'yel' : 'grn';   // RF05
+const rotulo = {red: 'Crítico', yel: 'Reposição sugerida', grn: 'Normal'};
+const ativos = () => db.mats.filter(m => m.ativo);
 
-// ---- RF02: pop-up diferente por perfil ----
-let acao=null;
-function abrir(cod){
-  const m=materiais.find(x=>x.cod===cod), p=$("perfil").value;
-  $("dErr").textContent=""; $("dTitulo").textContent=`${m.cod} – ${m.nome}`;
-  if(p==="almox"){
-    $("dCampos").innerHTML=`<label>Tipo</label><select id="tp"><option value="e">Entrada</option><option value="s">Saída</option></select>
-      <label>Quantidade</label><input id="v1" type="number">`;
-    acao=()=>{const v=+$("v1").value; if(!(v>0)) return "Quantidade inválida (negativa ou zero).";
-      const s=$("tp").value==="s"; if(s&&v>m.qtd) return "Saída maior que o estoque disponível.";
-      m.qtd+=s?-v:v; log(`${s?"Saída":"Entrada"} de ${v} un. de ${m.cod}`);};
-  } else if(p==="eng"){
-    $("dCampos").innerHTML=`<label>Estoque mínimo</label><input id="v1" type="number" value="${m.min}">
-      <label>Estoque máximo</label><input id="v2" type="number" value="${m.max}">`;
-    acao=()=>{const a=+$("v1").value,b=+$("v2").value; if(!(a>=0)||!(b>a)) return "Informe mínimo ≥ 0 e máximo > mínimo.";
-      m.min=a;m.max=b; log(`Mín/Máx de ${m.cod} alterados para ${a}/${b}`);};
+/* ===== Modal genérico ===== */
+function form(title, fields, ok) {
+  $('#dT').textContent = title; $('#dE').textContent = '';
+  $('#dF').innerHTML = fields.map(f => `<label>${f.l}` + (f.o
+    ? `<select name="${f.n}">${f.o.map(o => `<option ${o == f.v ? 'selected' : ''}>${o}</option>`).join('')}</select>`
+    : `<input name="${f.n}" type="${f.t || 'text'}" value="${esc(f.v ?? '')}" ${f.r ? 'required' : ''}>`) + '</label>').join('');
+  $('#frm').onsubmit = e => {
+    e.preventDefault();
+    const err = ok(Object.fromEntries(new FormData(e.target)));
+    if (err) { $('#dE').textContent = err; return; }
+    save(); $('#dlg').close(); render();
+  };
+  $('#dlg').showModal();
+}
+
+/* ===== Autenticação / cadastro ===== */
+function authView() {
+  const login = tela === 'login';
+  return `<form class="auth" onsubmit="return enviarAuth(event)">
+    <h2 style="margin:0">${login ? 'Login geral' : 'Cadastro de usuário'}</h2>
+    ${login ? '' : '<input name="nome" placeholder="Nome" required>'}
+    <input name="cpf" placeholder="CPF (11 números)" required>
+    ${login ? '' : `<select name="funcao">${FUNCOES.map(f => `<option>${f}</option>`).join('')}</select>`}
+    <input name="senha" type="password" placeholder="Senha (mín. 8 caracteres)" required>
+    <button>${login ? 'Entrar' : 'Cadastrar'}</button>
+    <a onclick="tela='${login ? 'cadastro' : 'login'}';msg='';render()">${login ? 'Criar conta' : 'Já tenho conta'}</a>
+    <div class="msg" style="color:var(--red)">${esc(msg)}</div>
+    <div class="hint">Demonstração: CPF 11111111111 (Administrativo), 22222222222 (Almoxarifado) ou 33333333333 (Engenharia). Senha: 12345678.<br>
+    <a onclick="if(confirm('Restaurar os dados de demonstração?')){db=seed();save();msg='';render()}">Restaurar dados de demonstração</a></div>
+  </form>`;
+}
+function enviarAuth(e) {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target));
+  if (tela === 'login') {
+    const u = db.users.find(x => x.cpf === v.cpf && x.senha === v.senha);
+    if (!u) msg = 'CPF ou senha incorretos';
+    else if (!u.confirmado) msg = 'Função ainda não confirmada pelo administrativo';
+    else { user = u; aba = 'estoque'; msg = ''; }
   } else {
-    $("dCampos").innerHTML=`<label>Já foi solicitado?</label><select id="v1"><option>Não</option><option ${m.sol==="Sim"?"selected":""}>Sim</option></select>
-      <label>Previsão de entrega</label><input id="v2" type="date" value="${m.prev}">`;
-    acao=()=>{m.sol=$("v1").value;m.prev=$("v2").value; log(`Solicitação de ${m.cod}: ${m.sol}, previsão ${m.prev||"—"}`);};
+    if (!/^\d{11}$/.test(v.cpf)) msg = 'CPF deve ter 11 números';
+    else if (v.senha.length < 8) msg = 'Senha deve ter ao menos 8 caracteres';
+    else if (db.users.some(x => x.cpf === v.cpf)) msg = 'CPF já cadastrado';
+    else { db.users.push({cpf: v.cpf, nome: v.nome, funcao: v.funcao, senha: v.senha, confirmado: false}); save(); tela = 'login'; msg = ''; alert('Cadastro enviado! Aguarde o Administrativo confirmar sua função.'); }
   }
-  $("dlg").showModal();
+  render(); return false;
 }
-$("frm").onsubmit=e=>{e.preventDefault(); const erro=acao(); if(erro){$("dErr").textContent=erro;return;} $("dlg").close(); render();};
-$("dCancel").onclick=()=>$("dlg").close();
-$("tb").onclick=e=>{if(e.target.dataset.cod) abrir(e.target.dataset.cod);};
-document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{sort={k:th.dataset.k,d:sort.k===th.dataset.k?-sort.d:1};render();});
-$("fCat").onchange=$("fBusca").oninput=render;
-$("btnContagem").onclick=()=>alert("Contagem de estoque (protótipo): "+materiais.reduce((s,m)=>s+m.qtd,0)+" unidades no total.");
-[...new Set(materiais.map(m=>m.cat))].forEach(c=>$("fCat").add(new Option(c,c)));
+const sair = () => { user = null; tela = 'login'; render(); };
+
+/* ===== Estoque: ações por perfil (RF02) ===== */
+function mov(cod) {
+  const m = db.mats.find(x => x.cod === cod), f = user.funcao;
+  if (f === 'ALMOXARIFADO') form(`${m.cod} – Entrada/Saída`, [
+    {n:'tipo', l:'Tipo', o:['ENTRADA','SAIDA']}, {n:'q', l:'Quantidade', t:'number', r:1}], v => {
+    const q = +v.q; if (!(q > 0)) return 'Quantidade inválida (negativa ou zero).';
+    if (v.tipo === 'SAIDA' && q > m.qtd) return 'Estoque insuficiente.';
+    m.qtd += v.tipo === 'SAIDA' ? -q : q; log(cod, `${v.tipo} de ${q} un.`);
+  });
+  else if (f === 'ENGENHARIA') form(`${m.cod} – Mínimo e máximo`, [
+    {n:'min', l:'Estoque mínimo', t:'number', v:m.min, r:1}, {n:'max', l:'Estoque máximo', t:'number', v:m.max, r:1}], v => {
+    if (!(+v.min >= 0) || !(+v.max > +v.min)) return 'Informe mínimo ≥ 0 e máximo > mínimo.';
+    m.min = +v.min; m.max = +v.max; log(cod, `Mín/Máx alterados para ${v.min}/${v.max}`);
+  });
+  else form(`${m.cod} – Solicitação`, [
+    {n:'sol', l:'Já foi solicitado?', o:['Não','Sim'], v:m.sol ? 'Sim' : 'Não'}, {n:'prev', l:'Previsão de entrega', t:'date', v:m.prev}], v => {
+    m.sol = v.sol === 'Sim'; m.prev = v.prev; log(cod, `Solicitado: ${v.sol}, previsão ${v.prev || '—'}`);
+  });
+}
+/* CRUD de materiais (RN01: código gerado, único e imutável; exclusão lógica) */
+function novo() {
+  form('Novo material', [
+    {n:'nome', l:'Nome', r:1}, {n:'cat', l:'Categoria', r:1}, {n:'q', l:'Quantidade inicial', t:'number', v:0, r:1},
+    {n:'min', l:'Estoque mínimo', t:'number', r:1}, {n:'max', l:'Estoque máximo', t:'number', r:1}], v => {
+    if (!(+v.q >= 0) || !(+v.min >= 0) || !(+v.max > +v.min)) return 'Valores inválidos (máximo deve ser maior que o mínimo).';
+    const n = Math.max(0, ...db.mats.map(m => parseInt(m.cod.slice(4)))) + 1;   // considera inativos: nunca reaproveita código
+    const cod = 'MAT-' + String(n).padStart(4, '0');
+    db.mats.push({cod, nome: v.nome, cat: v.cat, qtd: +v.q, min: +v.min, max: +v.max, prev: '', sol: false, ativo: true});
+    log(cod, `Material cadastrado: ${v.nome}`);
+  });
+}
+function edit(cod) {
+  const m = db.mats.find(x => x.cod === cod);
+  form(`Editar ${cod}`, [{n:'nome', l:'Nome', v:m.nome, r:1}, {n:'cat', l:'Categoria', v:m.cat, r:1}], v => {
+    m.nome = v.nome; m.cat = v.cat; log(cod, 'Dados do material editados');
+  });
+}
+function del(cod) {
+  if (!confirm(`Excluir ${cod}?`)) return;
+  db.mats.find(x => x.cod === cod).ativo = false; log(cod, 'Material excluído'); save(); render();
+}
+
+/* ===== Usuários e perfil ===== */
+function conf(cpf) { db.users.find(u => u.cpf === cpf).confirmado = true; save(); render(); }
+function perfil() {
+  form('Editar perfil', [
+    {n:'nome', l:'Nome', v:user.nome, r:1},
+    {n:'atual', l:'Senha atual (só para trocar a senha)', t:'password'},
+    {n:'nova', l:'Nova senha (opcional, mín. 8)', t:'password'}], v => {
+    if (v.nova) {
+      if (v.atual !== user.senha) return 'Senha atual incorreta.';
+      if (v.nova.length < 8) return 'Nova senha deve ter ao menos 8 caracteres.';
+      user.senha = v.nova;
+    }
+    user.nome = v.nome;
+  });
+}
+
+/* ===== Telas ===== */
+const setAba = a => { aba = a; render(); };
+function tabela() {
+  const f = user.funcao, pode = f !== 'ALMOXARIFADO';
+  const l = ativos().filter(m => (!fCat || m.cat === fCat) && (!fQ || (m.cod + m.nome).toLowerCase().includes(fQ.toLowerCase())));
+  return l.map(m => { const c = cor(m); return `<tr>
+    <td>${m.cod}</td><td>${esc(m.nome)}</td><td>${esc(m.cat)}</td><td>${m.qtd}${m.qtd > m.max ? ' ⚠ excesso' : ''}</td><td>${m.min}</td><td>${m.max}</td>
+    <td>${m.prev || '—'}</td><td>${m.sol ? 'Sim' : 'Não'}</td>
+    <td><span class="dot bg-${c}" title="${rotulo[c]}"></span><button onclick="mov('${m.cod}')">movimentar</button>
+      ${pode ? `<button class="sec" onclick="edit('${m.cod}')">editar</button>` : ''}
+      ${f === 'ADMINISTRATIVO' ? `<button class="del" onclick="del('${m.cod}')">excluir</button>` : ''}</td></tr>`; }).join('');
+}
+function estoqueView() {
+  const n = c => ativos().filter(m => cor(m) === c).length, f = user.funcao;
+  const cats = [...new Set(ativos().map(m => m.cat))];
+  const h = db.hist.filter(x => x.t > Date.now() - 30 * DIAS).sort((a, b) => b.t - a.t);
+  return `<div class="cards">
+    <div class="card red"><b>${n('red')}</b>Críticos (reposição urgente)</div>
+    <div class="card yel"><b>${n('yel')}</b>Reposição sugerida</div>
+    <div class="card grn"><b>${n('grn')}</b>Normal / excesso</div></div>
+  <div class="tools">
+    ${f !== 'ALMOXARIFADO' ? '<button class="ok" onclick="novo()">+ Novo material</button>' : ''}
+    <select onchange="fCat=this.value;$('#tb').innerHTML=tabela()"><option value="">Todas as categorias</option>${cats.map(c => `<option ${c === fCat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <input placeholder="Buscar por código ou nome" value="${esc(fQ)}" oninput="fQ=this.value;$('#tb').innerHTML=tabela()"></div>
+  <div class="wrap"><table><thead><tr><th>Código</th><th>Material</th><th>Categoria</th><th>Qtd</th><th>Mín</th><th>Máx</th><th>Previsão</th><th>Solicitado</th><th>Ação</th></tr></thead>
+    <tbody id="tb">${tabela()}</tbody></table></div>
+  <h2>Linha do tempo – últimos 30 dias</h2>
+  <ul>${h.map(x => `<li>${new Date(x.t).toLocaleString('pt-BR')} – <b>${esc(x.quem)}</b> · ${x.cod}: ${esc(x.txt)}</li>`).join('') || '<li>Nenhuma movimentação ainda.</li>'}</ul>`;
+}
+function usuariosView() {
+  return `<div class="wrap"><table><thead><tr><th>Nome</th><th>CPF</th><th>Função</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${db.users.map(u => `<tr><td>${esc(u.nome)}</td><td>${u.cpf}</td><td>${u.funcao}</td><td>${u.confirmado ? 'Confirmado' : 'Pendente'}</td>
+    <td>${u.confirmado ? '' : `<button class="ok" onclick="conf('${u.cpf}')">Confirmar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function perfilView() {
+  return `<div class="perfil"><p><b>Nome:</b> ${esc(user.nome)}</p><p><b>CPF:</b> ${user.cpf}</p><p><b>Função:</b> ${user.funcao}</p>
+    <button onclick="perfil()">Editar perfil</button></div>`;
+}
+function render() {
+  const app = $('#app');
+  if (!user) { app.innerHTML = authView(); return; }
+  const t = (id, txt) => `<button class="sec ${aba === id ? 'on' : ''}" onclick="setAba('${id}')">${txt}</button>`;
+  app.innerHTML = `<nav><div class="tabs">${t('estoque', 'Estoque')}${user.funcao === 'ADMINISTRATIVO' ? t('usuarios', 'Usuários') : ''}${t('perfil', 'Meu perfil')}</div>
+    <div>${esc(user.nome)} (${user.funcao}) <button class="sec" onclick="sair()">Sair</button></div></nav>
+    ${aba === 'estoque' ? estoqueView() : aba === 'usuarios' ? usuariosView() : perfilView()}`;
+}
 render();
 </script>
 </body>
